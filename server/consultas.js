@@ -32,12 +32,22 @@ const verificarCredenciales = async (email, password) => {
 };
 
 const registrarUsuario = async (email, password, rol, lenguage) => {
+  const usuarioExistente = await pool.query(
+    "SELECT * FROM usuarios WHERE email = $1",
+    [email],
+  );
+
+  if (usuarioExistente.rowCount > 0) {
+    throw {
+      code: 409,
+      message: "El usuario ya existe",
+    };
+  }
   try {
     const passwordEncriptada = bcrypt.hashSync(password, 10);
-    // password = passwordEncriptada;
     const values = [email, passwordEncriptada, rol, lenguage];
     const consulta =
-      "INSERT INTO usuarios values (DEFAULT, $1, $2, $3, $4) RETURNING *";
+      "INSERT INTO usuarios values (DEFAULT, $1, $2, $3, $4) RETURNING id, email, rol, lenguage";
     const result = await pool.query(consulta, values);
     return result.rows;
   } catch (error) {

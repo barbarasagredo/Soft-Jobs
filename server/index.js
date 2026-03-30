@@ -2,6 +2,8 @@ const express = require("express");
 const cors = require("cors");
 const jwt = require("jsonwebtoken");
 const { AuthMiddleware } = require("./middlewares/auth");
+const { validarCredenciales } = require("./middlewares/credenciales");
+const { loggerMiddleware } = require("./middlewares/logger");
 require("dotenv").config();
 
 const app = express();
@@ -17,6 +19,7 @@ const {
 app.listen(3000, console.log("Servidor encendido en puerto 3000"));
 app.use(cors());
 app.use(express.json());
+app.use(loggerMiddleware);
 
 app.get("/usuarios", AuthMiddleware, async (req, res) => {
   try {
@@ -40,6 +43,7 @@ app.post("/login", async (req, res) => {
         lenguage: usuario.lenguage,
       },
       SECRET,
+      { expiresIn: 180 },
     );
     res.send({ message: "Sesión iniciada con éxito", token: token });
   } catch (error) {
@@ -48,7 +52,7 @@ app.post("/login", async (req, res) => {
   }
 });
 
-app.post("/usuarios", async (req, res) => {
+app.post("/usuarios", validarCredenciales, async (req, res) => {
   try {
     const { email, password, rol, lenguage } = req.body;
     let usuario = await registrarUsuario(email, password, rol, lenguage);
